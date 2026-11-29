@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { coverColor, initials } from '../components/BookCard.jsx';
+import AddToListButton from '../components/AddToListButton.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -94,6 +95,10 @@ export default function BookDetail() {
                 <dd>{book.genre ? book.genre.name : 'Uncategorised'}</dd>
               </div>
             </dl>
+
+            <div className="detail__actions">
+              <AddToListButton book={book} />
+            </div>
           </div>
         </article>
       )}

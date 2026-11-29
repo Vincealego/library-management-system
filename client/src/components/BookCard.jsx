@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import AddToListButton from './AddToListButton.jsx';
 
 const COVER_COLORS = ['#2f6f73', '#8a4f7d', '#b5651d', '#3e5c9a', '#5b7f3a', '#9a3b3b'];
 
@@ -33,6 +34,9 @@ export default function BookCard({ book }) {
           </div>
         </div>
       </Link>
+      <div className="book-card__actions">
+        <AddToListButton book={book} compact />
+      </div>
     </article>
   );
 }
