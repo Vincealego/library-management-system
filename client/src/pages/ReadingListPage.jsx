@@ -1,8 +1,38 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useReadingList } from '../context/ReadingListContext.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
+import { apiFetch } from '../api.js';
 
 export default function ReadingListPage() {
   const { items, removeBook, clearList } = useReadingList();
+  const { token } = useAuth();
+  const navigate = useNavigate();
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  // Sends the whole reading list to the API as borrow requests.
+  async function requestToBorrow() {
+    if (!token) {
+      navigate('/login', { state: { from: '/reading-list' } });
+      return;
+    }
+    setSubmitting(true);
+    setError('');
+    try {
+      await apiFetch('/borrow-requests', {
+        token,
+        method: 'POST',
+        body: { bookIds: items.map((b) => b.id) },
+      });
+      clearList();
+      navigate('/my-requests');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   return (
     <section className="list-page">
@@ -40,6 +70,17 @@ export default function ReadingListPage() {
             </li>
           ))}
         </ul>
+      )}
+
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      {items.length > 0 && (
+        <button type="button" onClick={requestToBorrow} disabled={submitting}>
+          {submitting ? 'Sending...' : `Request to borrow (${items.length})`}
+        </button>
       )}
     </section>
   );

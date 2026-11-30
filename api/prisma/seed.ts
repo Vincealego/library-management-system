@@ -4,9 +4,13 @@ import * as bcrypt from 'bcrypt';
 const prisma = new PrismaClient();
 
 async function main() {
+  // Delete in dependency order so the seed can be run again at any time.
+  await prisma.booking.deleteMany();
+  await prisma.borrowRequest.deleteMany();
   await prisma.review.deleteMany();
   await prisma.book.deleteMany();
   await prisma.genre.deleteMany();
+  await prisma.space.deleteMany();
 
   // 4 genres
   const scienceFiction = await prisma.genre.create({ data: { name: 'Science Fiction' } });
@@ -39,6 +43,17 @@ async function main() {
     ],
   });
 
+  // 5 bookable spaces
+  await prisma.space.createMany({
+    data: [
+      { name: 'Quiet Study Room A', capacity: 2 },
+      { name: 'Quiet Study Room B', capacity: 2 },
+      { name: 'Group Study Room', capacity: 8 },
+      { name: 'Computer Lab', capacity: 20 },
+      { name: 'Meeting Room', capacity: 10 },
+    ],
+  });
+
   // 2 demo users (password for both: Password123!)
   const passwordHash = await bcrypt.hash('Password123!', 10);
   await prisma.user.upsert({
@@ -52,7 +67,7 @@ async function main() {
     create: { email: 'librarian@library.test', name: 'Sample Librarian', password: passwordHash, role: Role.LIBRARIAN },
   });
 
-  console.log('Seeded 4 genres, 16 books, and 2 users');
+  console.log('Seeded 4 genres, 16 books, 5 spaces, and 2 users');
 }
 
 main()

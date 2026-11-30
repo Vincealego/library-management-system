@@ -27,6 +27,13 @@ export default function Navbar() {
             Reading list <span className="count-badge" aria-label={`${count} books in reading list`}>{count}</span>
           </NavLink>
           <NavLink to="/book-space">Book a space</NavLink>
+          {token && <NavLink to="/my-requests">My requests</NavLink>}
+          {user?.role === 'LIBRARIAN' && (
+            <>
+              <NavLink to="/admin/borrow-requests">Admin: Borrowing</NavLink>
+              <NavLink to="/admin/bookings">Admin: Bookings</NavLink>
+            </>
+          )}
         </div>
 
         <div className="nav__auth">

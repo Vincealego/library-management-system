@@ -1,29 +1,34 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { apiFetch } from '../api.js';
 
-const API_URL = import.meta.env.VITE_API_URL;
+const today = () => {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 10);
+};
 
-export const SPACES = [
-  'Quiet Study Room A',
-  'Quiet Study Room B',
-  'Group Study Room',
-  'Computer Lab',
-  'Meeting Room',
-];
-
-const today = () => new Date().toISOString().slice(0, 10);
+const EMPTY = { spaceId: '', date: '', startTime: '', endTime: '' };
 
 export default function SpaceBookingPage() {
   const { token } = useAuth();
-  const [form, setForm] = useState({ space: '', date: '', startTime: '', endTime: '' });
+  const [spaces, setSpaces] = useState([]);
+  const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState('');
   const [confirmation, setConfirmation] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
+  // The list of rooms comes from the API (GET /spaces).
+  useEffect(() => {
+    apiFetch('/spaces')
+      .then(setSpaces)
+      .catch(() => setError('Could not load the list of spaces.'));
+  }, []);
+
   const update = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
 
   function validate() {
-    if (!form.space || !form.date || !form.startTime || !form.endTime) return 'Please fill in every field.';
+    if (!form.spaceId || !form.date || !form.startTime || !form.endTime) return 'Please fill in every field.';
     if (form.date < today()) return 'Please choose today or a future date.';
     if (form.endTime <= form.startTime) return 'End time must be after the start time.';
     return '';
@@ -40,21 +45,17 @@ export default function SpaceBookingPage() {
     setError('');
     setSubmitting(true);
     try {
-      const res = await fetch(`${API_URL}/bookings`, {
+      // Combine the date and time inputs into full timestamps for the API.
+      const startTime = new Date(`${form.date}T${form.startTime}`).toISOString();
+      const endTime = new Date(`${form.date}T${form.endTime}`).toISOString();
+      await apiFetch('/bookings', {
+        token,
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(form),
+        body: { spaceId: Number(form.spaceId), startTime, endTime },
       });
-      if (res.status === 401) throw new Error('Your session has expired. Please log in again.');
-      if (res.status === 404) {
-        throw new Error('The booking endpoint is not available on the API yet. Your request was not saved.');
-      }
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error((Array.isArray(data.message) ? data.message.join(', ') : data.message) || 'Booking failed.');
-      }
-      setConfirmation({ ...form });
-      setForm({ space: '', date: '', startTime: '', endTime: '' });
+      const space = spaces.find((s) => String(s.id) === String(form.spaceId));
+      setConfirmation({ ...form, spaceName: space?.name ?? 'the space' });
+      setForm(EMPTY);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -68,11 +69,11 @@ export default function SpaceBookingPage() {
 
       <label className="field">
         <span>Space</span>
-        <select value={form.space} onChange={update('space')} required>
+        <select value={form.spaceId} onChange={update('spaceId')} required>
           <option value="">Choose a space</option>
-          {SPACES.map((space) => (
-            <option key={space} value={space}>
-              {space}
+          {spaces.map((space) => (
+            <option key={space.id} value={space.id}>
+              {space.name} (up to {space.capacity})
             </option>
           ))}
         </select>
@@ -101,7 +102,7 @@ export default function SpaceBookingPage() {
       )}
       {confirmation && (
         <p className="form-success" role="status">
-          Booked {confirmation.space} on {confirmation.date}, {confirmation.startTime} to {confirmation.endTime}.
+          Booked {confirmation.spaceName} on {confirmation.date}, {confirmation.startTime} to {confirmation.endTime}.
         </p>
       )}
 

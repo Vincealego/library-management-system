@@ -489,3 +489,46 @@ button:disabled {
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
+
+/* Week 5: status pills, row actions, admin pages */
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.status-pill {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.status-approved,
+.status-confirmed {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.status-rejected,
+.status-cancelled {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.field-inline select {
+  padding: 0.35rem 0.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.list-page h2 {
+  margin-top: 1.5rem;
+}
